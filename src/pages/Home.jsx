@@ -16,7 +16,6 @@ export default function Home() {
 
 
 
-
   const handleAddCourse = (newCourse) => {
     setCourses(prev => [...prev, newCourse]);
   };
