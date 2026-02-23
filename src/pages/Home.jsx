@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+
 import Header from "../components/Header";
 import Hero from "../components/Hero";
 import CourseList from "../components/CourseList";
@@ -6,51 +8,43 @@ import AdminCourseForm from "../components/AdminCourseForm";
 import Banner from "../components/Banner";
 import Footer from "../components/Footer";
 import ProfilePage from "../components/Profile";
+
 import {
-  getCourses,
-  addCourse,
-  updateCourse,
-  deleteCourse,
-} from "../services/api/courseApi";
+  fetchCourses,
+  createCourse,
+  editCourse,
+  removeCourse,
+} from "../store/redux/courseSlice";
 
 export default function Home() {
-  const [role] = useState("admin"); // nanti diganti dari login
-  const [courses, setCourses] = useState([]); // AWALNYA KOSONG
+  const [role] = useState("admin"); // nanti dari login
   const [editingCourse, setEditingCourse] = useState(null);
-  const formRef = useRef(null);
   const [view, setView] = useState("home");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const formRef = useRef(null);
 
+  const dispatch = useDispatch();
+
+  // ambil data dari Redux
+  const { data: courses, loading, error } = useSelector(
+    (state) => state.courses
+  );
+
+  // GET data saat pertama render
   useEffect(() => {
-    setLoading(true);
-    getCourses()
-      .then((data) => {
-        setCourses(data);
-        setError(null);
-      })
-      .catch(() => {
-        setError("Gagal mengambil data course");
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, []);
+    dispatch(fetchCourses());
+  }, [dispatch]);
 
-
-
-
-  const handleAddCourse = async (newCourse) => {
-  const saved = await addCourse(newCourse);
-    setCourses(prev => [...prev, saved]);
+  // ADD
+  const handleAddCourse = (course) => {
+    dispatch(createCourse(course));
   };
 
-
-  const handleDelete = async (id) => {
-  await deleteCourse(id);
-    setCourses(prev => prev.filter(c => c.id !== id));
+  // DELETE
+  const handleDelete = (id) => {
+    dispatch(removeCourse(id));
   };
 
+  // EDIT (isi form)
   const handleEdit = (course) => {
     setEditingCourse(course);
 
@@ -59,61 +53,51 @@ export default function Home() {
     }, 0);
   };
 
-  const handleUpdate = async (updatedCourse) => {
-    const updated = await updateCourse(updatedCourse);
-
-    setCourses(prev =>
-      prev.map(c =>
-        c.id === updated.id ? updated : c
-      )
-    );
-      setEditingCourse(null);
+  // UPDATE
+  const handleUpdate = (course) => {
+    dispatch(editCourse(course));
+    setEditingCourse(null);
   };
 
-
-
-
   return (
-  <>
-    <Header onProfileClick={() => setView("profile")} />
+    <>
+      <Header onProfileClick={() => setView("profile")} />
 
-    <div className="page">
+      <div className="page">
+        {view === "home" && (
+          <>
+            {loading && <p>Loading data...</p>}
+            {error && <p style={{ color: "red" }}>{error}</p>}
 
-      {view === "home" && (
-        <>
-          {loading && <p>Loading data...</p>}
-          {error && <p style={{ color: "red" }}>{error}</p>}
-          <Hero />
+            <Hero />
 
-          {role === "admin" && (
-            <div ref={formRef}>
-              <AdminCourseForm
-                onAdd={handleAddCourse}
-                onUpdate={handleUpdate}
-                editingCourse={editingCourse}
-              />
-            </div>
-          )}
+            {role === "admin" && (
+              <div ref={formRef}>
+                <AdminCourseForm
+                  onAdd={handleAddCourse}
+                  onUpdate={handleUpdate}
+                  editingCourse={editingCourse}
+                />
+              </div>
+            )}
 
-          <CourseList
-            courses={courses}
-            role={role}
-            onDelete={handleDelete}
-            onEdit={handleEdit}
-          />
+            <CourseList
+              courses={courses}
+              role={role}
+              onDelete={handleDelete}
+              onEdit={handleEdit}
+            />
 
-          <Banner />
-        </>
-      )}
+            <Banner />
+          </>
+        )}
 
-      {view === "profile" && (
-        <ProfilePage onBack={() => setView("home")} />
-      )}
+        {view === "profile" && (
+          <ProfilePage onBack={() => setView("home")} />
+        )}
+      </div>
 
-    </div>
-
-    <Footer />
-  </>
-);
-
+      <Footer />
+    </>
+  );
 }
